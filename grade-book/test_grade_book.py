@@ -51,3 +51,63 @@ def test_parseline_strips_spaces():
 def test_parseline_rejects_bad_lines(bad_line):
     with pytest.raises(ValueError):
         parseline(bad_line)
+# ---------- highest and lowest ----------
+def test_highest():
+    assert highest(SCORES) == ("Sara", 92)
+
+
+def test_lowest():
+    assert lowest(SCORES) == ("Hamza", 58)
+
+
+def test_highest_empty_raises():
+    with pytest.raises(ValueError):
+        highest({})
+
+
+def test_lowest_empty_raises():
+    with pytest.raises(ValueError):
+        lowest({})
+
+
+# ---------- load_scores ----------
+def test_load_scores(tmp_path):
+    f = tmp_path / "scores.txt"
+    f.write_text("Ali,85\n\nSara,92\n")
+    assert load_scores(f) == {"Ali": 85, "Sara": 92}
+
+
+def test_load_scores_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_scores(tmp_path / "missing.txt")
+
+
+def test_load_scores_bad_line_mentions_line_number(tmp_path):
+    f = tmp_path / "scores.txt"
+    f.write_text("Ali,85\nSara,abc\n")
+    with pytest.raises(ValueError, match="Line 2"):
+        load_scores(f)
+
+
+def test_load_scores_duplicate_name(tmp_path):
+    f = tmp_path / "scores.txt"
+    f.write_text("Ali,85\nAli,90\n")
+    with pytest.raises(ValueError, match="duplicate"):
+        load_scores(f)
+
+
+# ---------- report ----------
+def test_report():
+    scores = {"Ali": 85, "Hamza": 58}
+    expected = (
+        "Ali: 85 (B)\n"
+        "Hamza: 58 (F)\n"
+        "Average: 71.50\n"
+        "Highest: Ali (85)\n"
+        "Lowest: Hamza (58)"
+    )
+    assert report(scores) == expected
+
+
+def test_report_empty():
+    assert report({}) == "No scores found."
